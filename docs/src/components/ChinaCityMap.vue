@@ -12,50 +12,44 @@
       class="tooltip"
       :style="{ left: tooltip.x + 'px', top: tooltip.y + 'px' }"
     >
-      {{ tooltip.name2 }}
+      {{ tooltip.name }}
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue';
+import { ref, onUnmounted } from 'vue';
+import { withBase } from 'vitepress';
 import MapComponent from '@/components/map.vue';
 import { useDeckOverlay } from '@/composables/useDeckOverlay.js';
 import { GeoJsonLayer } from '@deck.gl/layers';
+import provincesUrl from '../../map/中国_省.geojson?url';
+import citiesUrl from '../../map/中国_市.geojson?url';
+import cityPages from '../../map/city-pages.json';
 
-const center = [105, 35];
-const tooltip = ref({ show: false, x: 0, y: 0, name2: '', nlName: '' });
+const tooltip = ref({ show: false, x: 0, y: 0, name: '' });
 
 let deckMap = null;
-let geojsonData = null;
-
-onMounted(async () => {
-  try {
-    const response = await fetch('/ChinaEBus/china_city.geojson');
-    const data = await response.json();
-    geojsonData = data;
-    
-    if (deckMap) {
-      updateDeckMap();
-    }
-  } catch (error) {
-    console.error('Error loading GeoJSON:', error);
-  }
-});
 
 const handleMapLoaded = (map) => {
   deckMap = useDeckOverlay(map);
-  if (geojsonData) {
-    updateDeckMap();
-  }
-};
-
-const updateDeckMap = () => {
   deckMap.setProps({
     layers: [
       new GeoJsonLayer({
+        id: 'china-provinces',
+        data: provincesUrl,
+        filled: true,
+        stroked: true,
+        getFillColor: [255, 255, 255, 255],
+        getLineColor: [119, 119, 119, 255],
+        lineWidthUnits: 'pixels',
+        getLineWidth: 1,
+        pickable: false
+      }),
+      new GeoJsonLayer({
         id: 'china-cities',
-        data: geojsonData,
+        data: citiesUrl,
+        dataTransform: collection => collection.features.filter(city => cityPages[city.properties.gb]),
         filled: true,
         stroked: true,
         lineWidthMinPixels: 1,
@@ -67,22 +61,13 @@ const updateDeckMap = () => {
         highlightColor: [255, 200, 0, 200],
         
         onHover: info => {
-          if (info.object) {
-            let name2 = info.object.properties.NAME_2 || '未知';
-            const nlName = info.object.properties.NL_NAME_2 || '';
-            // 如果有下划线，将 "省_市" 格式转换为 "市, 省" 格式
-            if (name2.includes('_')) {
-              const parts = name2.split('_');
-              if (parts.length === 2) {
-                name2 = `${parts[1]}, ${parts[0]}`;
-              }
-            }
+          const city = info.object?.properties;
+          if (city?.gb) {
             tooltip.value = {
               show: true,
               x: info.x,
               y: info.y,
-              name2: name2,
-              nlName: nlName
+              name: city.name
             };
             document.body.style.cursor = 'pointer';
           } else {
@@ -92,14 +77,9 @@ const updateDeckMap = () => {
         },
         
         onClick: info => {
-          if (info.object) {
-            const name2 = info.object.properties.NAME_2;
-            if (name2) {
-              // 将单引号替换为 _apos_ 以匹配文件名格式
-              const fileName = name2.replace(/'/g, "_apos_");
-              const url = `/ChinaEBus/map/city/${encodeURIComponent(fileName)}.html`;
-              window.open(url, '_blank');
-            }
+          const page = cityPages[info.object?.properties.gb];
+          if (page) {
+            window.open(withBase(`/map/city/${encodeURIComponent(page)}.html`), '_blank');
           }
         }
       })
