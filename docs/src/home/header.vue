@@ -2,7 +2,7 @@
   <div class="intro-section">
     <div class="content-wrapper">
       <h1>
-        <span class="highlight">Network structure shapes system costs and emissions of bus electrification</span>
+        <span class="highlight">Bus network structure shapes electrification costs and emissions across 224 Chinese cities</span>
         <br>
         <p class="watermark">This work is part of the <a class="link"  target="_blank" href="https://globalevdata.github.io/">Global EV Data Initiative</a>.</p>
       </h1>
