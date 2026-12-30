@@ -67,7 +67,7 @@ const handleMapLoaded = (map) => {
               show: true,
               x: info.x,
               y: info.y,
-              name: name: cityPages[city.gb]?.replace(/^[^_]+_/, '').replace(/_apos_/g, "'") || city.name
+              name: cityPages[city.gb]?.replace(/^[^_]+_/, '').replace(/_apos_/g, "'") || city.name
             };
             document.body.style.cursor = 'pointer';
           } else {
